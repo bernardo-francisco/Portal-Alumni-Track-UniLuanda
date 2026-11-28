@@ -8,10 +8,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('conexoes', function (Blueprint $table) {
-            $table->string('solicitante_type')->default('App\\Models\\Egresso')->change();
-            $table->string('destinatario_type')->default('App\\Models\\Egresso')->change();
-        });
+        foreach (['solicitante_type', 'destinatario_type'] as $coluna) {
+            if (Schema::hasColumn('conexoes', $coluna)) {
+                Schema::table('conexoes', function (Blueprint $table) use ($coluna) {
+                    $table->string($coluna)->default('App\\Models\\Egresso')->change();
+                });
+            }
+        }
     }
 
     public function down(): void
