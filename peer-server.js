@@ -1,7 +1,7 @@
 import { PeerServer } from 'peer';
 import os from 'os';
 
-const PORT = parseInt(process.env.PEER_PORT || '9000', 10);
+const PORT = parseInt(process.env.PORT || process.env.PEER_PORT || '9000', 10);
 const PATH = process.env.PEER_PATH || '/myapp';
 
 function getLocalIP() {
@@ -23,7 +23,7 @@ PeerServer({
 });
 
 console.log('==============================================');
-console.log('      UNILUANDA — PEERSERVER (LOCAL)');
+console.log('      UNILUANDA — PEERSERVER');
 console.log('==============================================');
 console.log(`Porta: ${PORT}`);
 console.log(`Path:  ${PATH}`);
