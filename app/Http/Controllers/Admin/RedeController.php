@@ -133,7 +133,18 @@ class RedeController extends Controller
             ->limit(10)
             ->get();
 
-        return view('admin.rede.index', compact('conexoes', 'solicitacoes', 'sugestoes'));
+        /*
+        |--------------------------------------------------------------------------
+        | TODOS OS EGRESSOS (PARA A LISTA DA ESQUERDA)
+        |--------------------------------------------------------------------------
+        */
+        // ✅ Busca todos os egressos (exceto o próprio Admin) para a view
+        $egressos = Egresso::where('id', '!=', $egresso->id)
+            ->where('status', 'active')
+            ->with('curso')
+            ->get();
+
+        return view('admin.rede.index', compact('conexoes', 'solicitacoes', 'sugestoes', 'egressos'));
     }
 
     public function show(Egresso $egresso)
