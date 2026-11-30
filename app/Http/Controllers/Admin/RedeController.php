@@ -13,26 +13,17 @@ use Illuminate\Support\Facades\Log;
 
 class RedeController extends Controller
 {
-    private function obterOuCriarPerfilAdminEgresso()
-    {
-        $user = Auth::user();
-        $adminEgresso = $user->egresso;
+ private function obterOuCriarPerfilAdminEgresso()
+{
+    /** @var \App\Models\User|null $user */
+    $user = Auth::user();
 
-        if (!$adminEgresso) {
-            $adminEgresso = Egresso::create([
-                'user_id'           => $user->id,
-                'nome_completo'     => $user->name ?? 'Administrador do Sistema',
-                'email'             => $user->email,
-                'status'            => 'active',
-                'verificado'        => true,
-                'data_verificacao'  => now(),
-                'numero_processo'   => 'ADMIN_' . time(),
-            ]);
-        }
-
-        return $adminEgresso;
+    if (!$user) {
+        return null;
     }
 
+    return $user->obterOuCriarPerfilAdminEgresso();
+}
     public function index()
     {
         // ✅ Garante que o Admin tem um perfil de egresso (cria se não existir)
