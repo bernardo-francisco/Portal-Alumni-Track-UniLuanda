@@ -20,6 +20,10 @@ class CheckEgresso
 
         // ✅ Admins passam SEMPRE — nunca ficam presos aqui
         if ($user->isAdmin()) {
+            // Garante que o Admin tem um perfil de egresso (cria se não existir)
+            // Isto é necessário para que ele possa usar a Rede e as Chamadas.
+            $user->obterOuCriarPerfilAdminEgresso();
+            
             return $next($request);
         }
 

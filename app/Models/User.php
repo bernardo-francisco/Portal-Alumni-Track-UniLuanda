@@ -474,4 +474,32 @@ class User extends Authenticatable
             $this->timestamps = true;
         }
     }
+
+    /**
+ * Garante que o Admin tem um perfil de Egresso associado (para chamadas/rede)
+ */
+public function obterOuCriarPerfilAdminEgresso()
+{
+    // Se já tem perfil de egresso, devolve-o
+    if ($this->egresso) {
+        return $this->egresso;
+    }
+
+    // Se não tem, cria um perfil "fantasma" para ele
+    if ($this->isAdmin()) {
+        return \App\Models\Egresso::create([
+            'user_id'          => $this->id,
+            'is_admin_profile' => 1,
+            'is_admin'         => 1,
+            'numero_processo'  => 'ADMIN_' . $this->id,
+            'nome_completo'    => $this->name ?? 'Administrador do Sistema',
+            'email'            => $this->email,
+            'status'           => 'active',
+            'verificado'       => 1,
+            'data_verificacao' => now(),
+        ]);
+    }
+
+    return null;
+}
 }
