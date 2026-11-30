@@ -133,14 +133,7 @@ class RedeController extends Controller
             ->limit(10)
             ->get();
 
-        return view(
-            'egresso.rede.index',
-            compact(
-                'conexoes',
-                'solicitacoes',
-                'sugestoes'
-            )
-        );
+        return view('admin.rede.index', compact('conexoes', 'solicitacoes', 'sugestoes'));
     }
 
     public function show(Egresso $egresso)
