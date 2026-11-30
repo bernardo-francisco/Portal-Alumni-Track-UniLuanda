@@ -33,118 +33,115 @@ class RedeController extends Controller
         return $adminEgresso;
     }
 
-public function index()
-{
-    $egresso = Auth::user()->egresso;
+    public function index()
+    {
+        // ✅ Garante que o Admin tem um perfil de egresso (cria se não existir)
+        $egresso = $this->obterOuCriarPerfilAdminEgresso();
 
-    if (!$egresso) {
-        abort(403, 'Este utilizador não possui um perfil de egresso.');
+        /*
+        |--------------------------------------------------------------------------
+        | CONEXÕES ACEITAS
+        |--------------------------------------------------------------------------
+        */
+        $conexoes = Conexao::where('status', 'aceito')
+            ->where(function ($q) use ($egresso) {
+                $q->where('solicitante_id', $egresso->id)
+                  ->orWhere('destinatario_id', $egresso->id);
+            })
+            ->with([
+                'solicitante' => function ($q) {
+                    $q->select(
+                        'id',
+                        'user_id',
+                        'nome_completo',
+                        'foto_url',
+                        'curso_id'
+                    )->with([
+                        'curso:id,nome',
+                        'user:id,name,photo_url,role,tipo'
+                    ]);
+                },
+
+                'destinatario' => function ($q) {
+                    $q->select(
+                        'id',
+                        'user_id',
+                        'nome_completo',
+                        'foto_url',
+                        'curso_id'
+                    )->with([
+                        'curso:id,nome',
+                        'user:id,name,photo_url,role,tipo'
+                    ]);
+                }
+            ])
+            ->latest()
+            ->get();
+
+        /*
+        |--------------------------------------------------------------------------
+        | SOLICITAÇÕES PENDENTES
+        |--------------------------------------------------------------------------
+        */
+        $solicitacoes = Conexao::where('status', 'pendente')
+            ->where('destinatario_id', $egresso->id)
+            ->with([
+                'solicitante' => function ($q) {
+                    $q->select(
+                        'id',
+                        'user_id',
+                        'nome_completo',
+                        'foto_url',
+                        'curso_id'
+                    )->with([
+                        'curso:id,nome',
+                        'user:id,name,photo_url,role,tipo'
+                    ]);
+                }
+            ])
+            ->latest()
+            ->get();
+
+        /*
+        |--------------------------------------------------------------------------
+        | IDs QUE JÁ POSSUEM CONEXÃO
+        |--------------------------------------------------------------------------
+        */
+        $idsComConexao = Conexao::where('solicitante_id', $egresso->id)
+            ->orWhere('destinatario_id', $egresso->id)
+            ->pluck('solicitante_id')
+            ->merge(
+                Conexao::where('solicitante_id', $egresso->id)
+                    ->orWhere('destinatario_id', $egresso->id)
+                    ->pluck('destinatario_id')
+            )
+            ->unique()
+            ->toArray();
+
+        /*
+        |--------------------------------------------------------------------------
+        | SUGESTÕES
+        |--------------------------------------------------------------------------
+        */
+        $sugestoes = Egresso::where('id', '!=', $egresso->id)
+            ->where('status', 'active')
+            ->whereNotIn('id', $idsComConexao)
+            ->with([
+                'curso:id,nome',
+                'user:id,name,photo_url,role,tipo'
+            ])
+            ->limit(10)
+            ->get();
+
+        return view(
+            'egresso.rede.index',
+            compact(
+                'conexoes',
+                'solicitacoes',
+                'sugestoes'
+            )
+        );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | CONEXÕES ACEITAS
-    |--------------------------------------------------------------------------
-    */
-    $conexoes = Conexao::where('status', 'aceito')
-        ->where(function ($q) use ($egresso) {
-            $q->where('solicitante_id', $egresso->id)
-              ->orWhere('destinatario_id', $egresso->id);
-        })
-        ->with([
-            'solicitante' => function ($q) {
-                $q->select(
-                    'id',
-                    'user_id',
-                    'nome_completo',
-                    'foto_url',
-                    'curso_id'
-                )->with([
-                    'curso:id,nome',
-                    'user:id,name,photo_url,role,tipo'
-                ]);
-            },
-
-            'destinatario' => function ($q) {
-                $q->select(
-                    'id',
-                    'user_id',
-                    'nome_completo',
-                    'foto_url',
-                    'curso_id'
-                )->with([
-                    'curso:id,nome',
-                    'user:id,name,photo_url,role,tipo'
-                ]);
-            }
-        ])
-        ->latest()
-        ->get();
-
-    /*
-    |--------------------------------------------------------------------------
-    | SOLICITAÇÕES PENDENTES
-    |--------------------------------------------------------------------------
-    */
-    $solicitacoes = Conexao::where('status', 'pendente')
-        ->where('destinatario_id', $egresso->id)
-        ->with([
-            'solicitante' => function ($q) {
-                $q->select(
-                    'id',
-                    'user_id',
-                    'nome_completo',
-                    'foto_url',
-                    'curso_id'
-                )->with([
-                    'curso:id,nome',
-                    'user:id,name,photo_url,role,tipo'
-                ]);
-            }
-        ])
-        ->latest()
-        ->get();
-
-    /*
-    |--------------------------------------------------------------------------
-    | IDs QUE JÁ POSSUEM CONEXÃO
-    |--------------------------------------------------------------------------
-    */
-    $idsComConexao = Conexao::where('solicitante_id', $egresso->id)
-        ->orWhere('destinatario_id', $egresso->id)
-        ->pluck('solicitante_id')
-        ->merge(
-            Conexao::where('solicitante_id', $egresso->id)
-                ->orWhere('destinatario_id', $egresso->id)
-                ->pluck('destinatario_id')
-        )
-        ->unique()
-        ->toArray();
-
-    /*
-    |--------------------------------------------------------------------------
-    | SUGESTÕES
-    |--------------------------------------------------------------------------
-    */
-    $sugestoes = Egresso::where('id', '!=', $egresso->id)
-        ->where('status', 'active')
-        ->whereNotIn('id', $idsComConexao)
-        ->with([
-            'curso:id,nome',
-            'user:id,name,photo_url,role,tipo'
-        ])
-        ->limit(10)
-        ->get();
-
-    return view(
-        'egresso.rede.index',
-        compact(
-            'conexoes',
-            'solicitacoes',
-            'sugestoes'
-        )
-    );
-}
 
     public function show(Egresso $egresso)
     {
